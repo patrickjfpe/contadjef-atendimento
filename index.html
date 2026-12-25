@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atendimentos da Contadoria</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#f1f3f5);--soft:light-dark(#4d5761,#aab4be);--line:light-dark(#c9d0d6,#3b444d);--mist:light-dark(#f1f3f4,#1b2127);--sun:#ffd84a;--bad:light-dark(#a8201a,#ff9d94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,4vw,34px);line-height:1.1;letter-spacing:-.02em}h2{font-size:22px;line-height:1.2}
+.w{max-width:1120px;margin:auto;padding-inline:max(16px,4vw)}
+label,legend{font-weight:600;font-size:14px;display:block;margin-bottom:5px;padding:0}
+input,textarea{width:100%;min-height:46px;padding:9px 12px;font:inherit;color:inherit;background:var(--mist);border:1px solid var(--line);border-radius:6px}
+textarea{min-height:104px;resize:vertical;display:block}
+button{min-height:44px;padding:9px 16px;font:600 15px/1.3 Manrope,system-ui,sans-serif;color:inherit;background:transparent;border:1px solid var(--soft);border-radius:6px;cursor:pointer}
+button:hover{background:var(--mist)}button.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}button.go:hover{opacity:.86}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid light-dark(#1769d2,#8abbff);outline-offset:2px}
+.hint{font-size:14px;color:var(--soft)}.err{font-size:14px;color:var(--bad);font-weight:600}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#login,#senha-f{max-width:400px;display:grid;gap:16px}#login h2{margin-bottom:2px}#senha-f{margin-bottom:26px;padding:18px;background:var(--mist);border-radius:6px}#senha-f input{background:var(--bg)}
+header:has(nav[hidden]){padding-bottom:20px}header{padding-top:26px;border-bottom:1px solid var(--line)}header .w{display:grid;gap:18px}
+nav{display:flex;gap:4px}nav button{border:0;border-bottom:4px solid transparent;border-radius:0;padding:10px 14px 9px;color:var(--soft)}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--sun)}
+#st{padding-block:10px;background:var(--mist);font-size:15px}
+main{padding-block:26px 90px}
+</style>
+<header><div class="w"><div class="row" style="justify-content:space-between"><h1>Atendimentos da Contadoria</h1><div class="row" id="conta" hidden><span class="hint" id="conta-e"></span><button type="button" id="senha-ab">Trocar senha</button><button type="button" id="sair">Sair</button></div></div>
+<nav role="tablist" hidden aria-label="Telas"><button role="tab" id="tab-registrar" aria-controls="registrar-v" aria-selected="true">Registrar atendimento</button><button role="tab" id="tab-pesquisar" aria-controls="pesquisar-v" aria-selected="false">Pesquisar atendimento</button></nav></div></header>
+<div id="st" role="status"><div class="w" id="stt">Carregando a base de atendimentos…</div></div>
+
+<main class="w">
+<form id="login" hidden><h2>Entrar</h2><p class="hint">Acesso restrito aos e-mails autorizados.</p>
+<div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required></div>
+<div><label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required></div>
+<p class="err" id="login-e" role="alert"></p><div><button class="go" id="entrar">Entrar</button></div></form>
+<form id="senha-f" hidden><div><label for="nova">Nova senha</label><input id="nova" type="password" autocomplete="new-password" minlength="8" required><p class="hint" style="margin-top:6px">Pelo menos 8 caracteres.</p></div>
+<p class="err" id="senha-e" role="alert"></p><div class="row"><button class="go">Salvar nova senha</button><button type="button" id="senha-x">Cancelar</button></div></form>
+<div id="app" hidden>
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+#numero{font-size:clamp(17px,2.4vw,22px);font-weight:600;min-height:58px;font-variant-numeric:tabular-nums}
+#aviso{padding:18px 20px;border-radius:6px;background:var(--mist)}#aviso.sim{background:var(--sun);color:#101418}
+#aviso b.n{display:block;font-size:32px;line-height:1.1;letter-spacing:-.02em;margin-bottom:4px}
+#aviso ul{list-style:none;margin:12px 0;padding:0}#aviso li{padding:7px 0;border-top:1px solid #10141833;font-size:15px}
+#aviso button{border-color:#101418}#aviso button.go{background:#101418;color:#fff}#aviso button:not(.go):hover{background:#ffffff66}
+.g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;margin-top:24px}.g>*{grid-column:span 2}.g .h{grid-column:span 3}.g .f{grid-column:1/-1}
+fieldset{border:0;margin:0;padding:0}.seg{display:flex;flex-wrap:wrap;gap:8px}.seg label{margin:0;font-size:15px;position:relative}
+.seg input{position:absolute;inset:0;opacity:0;min-height:0;cursor:pointer}.seg span{display:block;padding:10px 14px;border:1px solid var(--line);border-radius:6px;background:var(--mist)}
+.seg input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}.seg input:focus-visible+span{outline:3px solid light-dark(#1769d2,#8abbff);outline-offset:2px}
+#agora{width:100%;min-height:46px}#edbar{padding:12px 16px;background:var(--mist);border-radius:6px;margin-bottom:20px;justify-content:space-between}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr);gap:16px}.g>*,.g .h{grid-column:1/-1}.g .m{grid-column:span 3}}
+</style>
+<section id="registrar-v" role="tabpanel" aria-labelledby="tab-registrar">
+<form id="f" novalidate autocomplete="off">
+<div id="edbar" class="row" hidden><strong>Você está editando um atendimento já registrado.</strong><button type="button" id="edcancel">Cancelar edição</button></div>
+<div class="top"><div><label for="numero">Número do processo</label><input id="numero" inputmode="numeric" placeholder="0000000-00.0000.4.05.8300" aria-describedby="numero-e"><p id="numero-e" class="hint" style="margin-top:6px">Digite só os números; a pontuação entra sozinha.</p></div>
+<div id="aviso" aria-live="polite"><p>Ao completar o número, aparece aqui se o processo já foi consultado, quando e por quem.</p></div></div>
+<div class="g">
+<div class="h"><label for="parte">Nome da parte autora</label><input id="parte"></div>
+<div class="h"><label for="solicitante">Solicitante (atendimento)</label><input id="solicitante" list="l-sol" placeholder="Quem pediu a informação"><p class="err" id="solicitante-e"></p></div>
+<div><label for="agora">Momento do atendimento</label><button type="button" id="agora">Registrar agora</button></div>
+<div class="m"><label for="data">Data do atendimento</label><input id="data" type="date"></div>
+<div class="m"><label for="hora">Horário</label><input id="hora" type="time" step="1"></div>
+<p class="f hint" style="margin-top:-10px">Se data e horário ficarem em branco, vale o momento em que você salvar.</p>
+<div><label for="chegada">Data de chegada na contadoria</label><input id="chegada" type="date"></div>
+<div class="m"><label for="servidor">Etiqueta/Servidor</label><input id="servidor" list="l-ser" placeholder="Servidor 1"></div>
+<div class="m"><label for="vara">Vara Federal</label><input id="vara" list="l-var" placeholder="15ª Vara"></div>
+<div class="f"><label for="obs">Observação</label><textarea id="obs" placeholder="Ex.: pediu agilidade porque a parte é idosa"></textarea></div>
+<fieldset class="h"><legend>Canal do atendimento</legend><div class="seg" id="canais"></div><p class="err" id="canal-e"></p></fieldset>
+<div class="h"><strong style="font-size:14px">Registro do atendimento</strong><p id="quem" style="margin-top:12px">Identificando pelo login…</p></div>
+</div>
+<div class="row" style="margin-top:26px"><button class="go" id="salvar">Salvar atendimento</button><button type="button" id="limpar">Limpar</button><span id="msg" class="err" role="alert"></span></div>
+<datalist id="l-sol"></datalist><datalist id="l-ser"></datalist><datalist id="l-var"></datalist>
+</form></section>
+
+<style>
+.q{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.rh{justify-content:space-between;margin:30px 0 12px}
+#lista{border-top:2px solid var(--ink)}#lista details{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;padding:13px 6px;display:grid;grid-template-columns:108px minmax(0,1.5fr) minmax(0,1.2fr) minmax(0,.9fr) 74px;gap:4px 18px;font-size:15px;line-height:1.4}
+summary::-webkit-details-marker{display:none}summary:hover{background:var(--mist)}summary small{display:block;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+summary .no{font-weight:600;font-variant-numeric:tabular-nums}summary .ob{grid-column:2/-1;color:var(--soft);font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}details[open] .ob{display:none}
+.vz{justify-self:end;align-self:start;font-size:13px;font-weight:700;padding:3px 8px;border-radius:4px;background:var(--mist);white-space:nowrap}.vz.r{background:var(--sun);color:#101418}
+.d{padding:4px 6px 18px}.d dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 18px;margin:0 0 14px}.d dt{font-size:13px;color:var(--soft)}.d dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}.d .f{grid-column:1/-1}
+.vazio{padding:34px 6px;color:var(--soft)}#imp{margin-top:44px;border-top:1px solid var(--line);padding-top:8px}#imp>summary{display:block;font-weight:600;padding:12px 6px}#imp>div{padding:4px 6px;display:grid;gap:12px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;display:flex;gap:14px;align-items:center;font-weight:600;z-index:5}#toast button{border-color:currentColor;min-height:44px}#toast button:hover{background:transparent;text-decoration:underline}
+@media(max-width:760px){.q{grid-template-columns:repeat(2,minmax(0,1fr))}.q .w2{grid-column:1/-1}summary{grid-template-columns:minmax(0,1fr) auto}summary>*,summary .ob{grid-column:1/-1}summary .t{grid-column:1}summary .t small{display:inline}summary .vz{grid-column:2;grid-row:1}.d dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section id="pesquisar-v" role="tabpanel" aria-labelledby="tab-pesquisar" hidden>
+<div class="q"><div class="w2"><label for="q-num">Número do processo</label><input id="q-num" inputmode="numeric" placeholder="Completo ou parte dele"></div>
+<div class="w2"><label for="q-sol">Nome do solicitante</label><input id="q-sol" list="l-sol"></div>
+<div><label for="q-de">De</label><input id="q-de" type="date"></div><div><label for="q-ate">Até</label><input id="q-ate" type="date"></div></div>
+<div class="row" style="margin-top:14px"><button type="button" data-p="0">Hoje</button><button type="button" data-p="6">Últimos 7 dias</button><button type="button" data-p="m">Este mês</button><button type="button" id="q-limpar">Limpar filtros</button></div>
+<div class="row rh"><h2 id="tot" aria-live="polite"></h2><button type="button" id="csv" hidden>Baixar planilha (CSV)</button></div>
+<div id="lista"></div><button type="button" id="mais" style="margin-top:16px" hidden>Mostrar mais</button>
+<details id="imp"><summary>Trazer registros da planilha do Excel</summary><div>
+<p>Copie as linhas da aba “base”, com as 10 colunas na mesma ordem, e cole abaixo. Linhas já existentes são ignoradas.</p>
+<label for="cola" style="margin:0">Linhas copiadas</label><textarea id="cola"></textarea><p id="cola-r" class="hint" role="status"></p><div><button type="button" class="go" id="importar" disabled>Importar</button></div></div></details>
+</section></div></main>
+<div id="toast" role="status" hidden></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const CAN=['E-mail','Telefone','Balcão'],TXT=['numero','parte','solicitante','data','hora','chegada','servidor','vara','obs'],Q=['q-num','q-sol','q-de','q-ate'];
+$('canais').innerHTML=CAN.map((c,i)=>`<label><input type="radio" name="canal" id="canal-${i}" value="${c}"><span>${c}</span></label>`).join('');
+const dig=s=>String(s??'').replace(/\D/g,''),p2=n=>String(n).padStart(2,'0');
+const dia=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`,hms=d=>[d.getHours(),d.getMinutes(),d.getSeconds()].map(p2).join(':');
+const br=s=>s?s.split('-').reverse().join('/'):'',hm=s=>(s||'').slice(0,5),plano=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const mask=s=>{const d=dig(s).slice(0,20);let o='';[...d].forEach((c,i)=>{o+=(i===7?'-':[9,13,14,16].includes(i)?'.':'')+c});return o};
+const dvOk=d=>BigInt(d.slice(0,7)+d.slice(9)+d.slice(7,9))%97n===1n;
+const pl=(n,a,b)=>n===1?`1 ${a}`:`${n.toLocaleString('pt-BR')} ${b}`;
+let sb=null,db=false,eu=null,pronto=false,erro='',rows=[],ord={},nomes={},edit=null,del=null,max=50,abertos=new Set(),ocupado=false,tt=0,linhas=[];
+
+const canal=()=>document.querySelector('[name=canal]:checked')?.value||'';
+const setCanal=v=>document.querySelectorAll('[name=canal]').forEach(e=>e.checked=e.value===v);
+const nome=r=>r.porTexto||nomes[r.por]||r.por||'Não identificado';
+const quando=r=>r.data?`${br(r.data)}${r.hora?' às '+hm(r.hora):''}`:'data não informada';
+const toast=(t,desf)=>{clearTimeout(tt);$('toast').textContent=t;if(desf){const b=document.createElement('button');b.textContent='Desfazer';b.onclick=()=>{$('toast').hidden=true;desf()};$('toast').append(b)}$('toast').hidden=false;tt=setTimeout(()=>$('toast').hidden=true,desf?9000:4000)};
+const falha=e=>e?.code==='42501'?'Não foi salvo: seu e-mail não está na lista de autorizados.':/^(23514|22\d+)$/.test(e?.code)?'Não foi salvo: algum campo está com valor inválido ou longo demais.':/^PGRST30/.test(e?.code)||/JWT/i.test(e?.message)?'Seu acesso expirou. Saia e entre de novo.':'Não foi salvo por falha de conexão. Tente de novo; o que você digitou continua aqui.';
+const T=()=>sb.from('atendimentos'),nul=v=>({...v,data:v.data||null,hora:v.hora||null,chegada:v.chegada||null});
+const ok=async q=>{const{data,error}=await q;if(error)throw error;return data};
+const linha=r=>({id:r.id,numero:r.numero,parte:r.parte,solicitante:r.solicitante,data:r.data||'',hora:r.hora||'',chegada:r.chegada||'',servidor:r.servidor,vara:r.vara,obs:r.obs,canal:r.canal,por:r.por_email,porTexto:r.por_texto||'',criadoEm:r.criado_em,alteradoPor:r.alterado_por,alteradoEm:r.alterado_em});
+const estado=()=>{const t=erro||(pronto?'':'Carregando a base de atendimentos…');$('st').hidden=!t;$('stt').textContent=t;$('salvar').disabled=ocupado||!db;$('importar').disabled=ocupado||!db||!pronto||!linhas.length};
+
+function aba(v,foco){for(const x of['registrar','pesquisar']){$(x+'-v').hidden=x!==v;$('tab-'+x).setAttribute('aria-selected',x===v);$('tab-'+x).tabIndex=x===v?0:-1}if(foco)$('tab-'+v).focus()}
+const ir=v=>{if(location.hash!=='#'+v)location.hash=v;aba(v)};
+const rota=()=>aba(location.hash==='#pesquisar'?'pesquisar':'registrar');
+$('tab-registrar').onclick=()=>ir('registrar');$('tab-pesquisar').onclick=()=>ir('pesquisar');
+document.querySelector('nav').onkeydown=e=>{if(/Arrow(Left|Right)/.test(e.key)){const v=$('registrar-v').hidden?'registrar':'pesquisar';ir(v);$('tab-'+v).focus()}};
+addEventListener('hashchange',rota);
+
+function aviso(){
+  const d=dig($('numero').value),a=$('aviso'),e=$('numero-e');
+  if(d.length===20&&!dvOk(d)){e.className='err';e.textContent='Os dígitos verificadores não conferem. Verifique o número; ainda é possível salvar.'}
+  else{e.className='hint';e.textContent=d&&d.length<20?`Faltam ${20-d.length} dígitos.`:d?'Número completo.':'Digite só os números; a pontuação entra sozinha.'}
+  const h=d.length===20?rows.filter(r=>dig(r.numero)===d&&r.id!==edit):[];
+  a.className=h.length?'sim':'';
+  if(!h.length){a.innerHTML=`<p>${d.length<20?'Ao completar o número, aparece aqui se o processo já foi consultado, quando e por quem.':!pronto?'Ainda carregando a base; aguarde para saber se já foi consultado.':edit?'Nenhum outro atendimento para este processo.':'Primeiro atendimento deste processo. Nada consta na base.'}</p>`;return}
+  a.innerHTML=`<b class="n">Já consultado ${pl(h.length,'vez','vezes')}</b><p>${esc(h[0].parte||'Parte não informada')}${h[0].vara?', '+esc(h[0].vara):''}</p><ul>${h.slice(0,3).map(r=>`<li><strong>${esc(quando(r))}</strong>, por ${esc(r.solicitante)}${r.canal?` (${esc(r.canal)})`:''}<br>Atendido por ${esc(nome(r))}</li>`).join('')}</ul><div class="row">${edit?'':'<button type="button" class="go" data-a="novo">Fazer novo registro</button>'}<button type="button" data-a="ver">Ver histórico completo</button></div>`;
+}
+$('aviso').onclick=e=>{const a=e.target.dataset.a,d=dig($('numero').value);if(!a)return;
+  if(a==='ver'){Q.forEach(i=>$(i).value='');$('q-num').value=mask(d);max=50;lista();ir('pesquisar');return}
+  const h=rows.find(r=>dig(r.numero)===d);if(!h)return;for(const k of['parte','vara','servidor','chegada'])if(!$(k).value)$(k).value=h[k]||'';
+  $('solicitante').focus();toast('Dados do processo preenchidos. Informe quem está pedindo agora.')};
+$('numero').oninput=()=>{const i=$('numero'),n=dig(i.value.slice(0,i.selectionStart)).length;i.value=mask(i.value);let p=0,c=0;while(c<n&&p<i.value.length)if(/\d/.test(i.value[p++]))c++;i.setSelectionRange(p,p);aviso()};
+$('vara').onchange=()=>{const m=$('vara').value.trim().match(/^(\d{1,2})\s*[aª]?$/i);if(m)$('vara').value=+m[1]+'ª Vara'};
+$('agora').onclick=()=>{const d=new Date;$('data').value=dia(d);$('hora').value=hms(d);toast(`Momento marcado: ${br(dia(d))} às ${hms(d)}`)};
+function limpa(){TXT.forEach(i=>$(i).value='');setCanal('');edit=null;$('edbar').hidden=true;$('salvar').textContent='Salvar atendimento';for(const i of['solicitante-e','canal-e','msg'])$(i).textContent='';aviso()}
+$('limpar').onclick=limpa;$('edcancel').onclick=()=>{limpa();ir('pesquisar')};
+function modoEd(id){edit=id;$('edbar').hidden=!id;$('salvar').textContent=id?'Salvar alterações':'Salvar atendimento'}
+
+$('f').onsubmit=async e=>{e.preventDefault();if(ocupado||!db)return;$('msg').textContent='';
+  const d=dig($('numero').value),v={};TXT.forEach(k=>v[k]=$(k).value.trim());v.canal=canal();
+  $('solicitante-e').textContent=v.solicitante?'':'Informe quem solicitou.';$('canal-e').textContent=v.canal?'':'Escolha o canal.';
+  if(d.length!==20){$('numero-e').className='err';$('numero-e').textContent='Informe os 20 dígitos do processo.';$('numero').focus();return}
+  if(!v.solicitante){$('solicitante').focus();return}if(!v.canal){$('canal-0').focus();return}
+  const t=new Date;if(!v.data){v.data=dia(t);if(!v.hora)v.hora=hms(t)}
+  const id=edit;ocupado=true;estado();
+  try{const l=await ok(id?T().update(nul(v)).eq('id',id).select():T().insert(nul(v)).select());if(!l.length)throw{code:'42501'};recebe(l);
+    limpa();toast(id?'Alterações salvas.':'Atendimento registrado.');if(id)ir('pesquisar');else $('numero').focus()}
+  catch(x){$('msg').textContent=falha(x)}
+  ocupado=false;estado()};
+
+function filtra(){const n=dig($('q-num').value),s=plano($('q-sol').value),a=$('q-de').value,b=$('q-ate').value;
+  return rows.filter(r=>(!n||dig(r.numero).includes(n))&&(!s||plano(r.solicitante).includes(s))&&(!a||r.data>=a)&&(!b||(r.data&&r.data<=b)))}
+function lista(){
+  const f=filtra(),np=new Set(f.map(r=>dig(r.numero))).size,tem=Q.some(i=>$(i).value);
+  $('tot').textContent=!pronto?'':f.length?`${pl(f.length,'atendimento','atendimentos')} em ${pl(np,'processo','processos')}`:tem?'Nenhum atendimento encontrado':'';
+  $('csv').hidden=!f.length;$('mais').hidden=f.length<=max;
+  $('lista').innerHTML=!pronto?'<p class="vazio">Carregando…</p>':!f.length?`<p class="vazio">${tem?'Confira o período e a grafia do nome, ou limpe os filtros.':'A base ainda está vazia. Registre o primeiro atendimento ou traga as linhas da planilha, logo abaixo.'}</p>`:f.slice(0,max).map(r=>{const[o,t]=ord[r.id];
+    const c=[['Data de chegada na contadoria',br(r.chegada)],['Etiqueta/Servidor',r.servidor],['Vara Federal',r.vara],['Canal do atendimento',r.canal],['Horário',r.hora],['Registro do atendimento',nome(r)]];
+    return `<details data-id="${esc(r.id)}"${abertos.has(r.id)?' open':''}><summary><span class="t">${esc(br(r.data)||'Sem data')} <small>${esc(hm(r.hora))}</small></span><span><span class="no">${esc(r.numero)}</span><small>${esc(r.parte)}</small></span><span>${esc(r.solicitante)}<small>${esc(r.canal)}${r.canal?', ':''}atendido por ${esc(nome(r))}</small></span><span>${esc(r.vara)}<small>${esc(r.servidor)}</small></span><span class="vz${t>1?' r':''}" title="Ordem desta solicitação entre todas do processo">${o}ª de ${t}</span>${r.obs?`<span class="ob">${esc(r.obs)}</span>`:''}</summary><div class="d"><dl>${c.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v||'Não informado')}</dd></div>`).join('')}${r.obs?`<div class="f"><dt>Observação</dt><dd>${esc(r.obs)}</dd></div>`:''}${r.porTexto?`<div class="f"><dt>Importado da planilha por</dt><dd>${esc(nomes[r.por]||r.por)}</dd></div>`:''}${r.alteradoEm?`<div class="f"><dt>Última alteração</dt><dd>${esc(new Date(r.alteradoEm).toLocaleString('pt-BR'))}, por ${esc(nome({por:r.alteradoPor}))}</dd></div>`:''}</dl><div class="row">${del===r.id?'<strong>Excluir este registro para todos?</strong><button data-a="sim">Excluir</button><button data-a="nao">Manter</button>':'<button data-a="todos">Histórico do processo</button><button data-a="ed">Editar</button><button data-a="ex">Excluir</button>'}</div></div></details>`}).join('');
+}
+$('lista').addEventListener('toggle',e=>{const i=e.target.dataset?.id;if(i)e.target.open?abertos.add(i):abertos.delete(i)},true);
+$('lista').onclick=async e=>{const a=e.target.dataset.a;if(!a)return;const id=e.target.closest('details').dataset.id,r=rows.find(x=>x.id===id);if(!r)return;
+  if(a==='ex'||a==='nao'){del=a==='ex'?id:null;lista();return}
+  if(a==='todos'){Q.forEach(i=>$(i).value='');$('q-num').value=r.numero;max=50;lista();scrollTo(0,0);return}
+  if(a==='ed'){limpa();TXT.forEach(k=>$(k).value=r[k]||'');setCanal(r.canal);modoEd(id);aviso();ir('registrar');scrollTo(0,0);return}
+  const marca=async v=>{const l=await ok(T().update({excluido_em:v}).eq('id',id).select());if(!l.length)throw{code:'42501'};recebe(l)};
+  del=null;try{await marca(new Date().toISOString());if(edit===id)limpa();toast('Registro excluído.',()=>marca(null).catch(x=>toast(falha(x))))}catch(x){lista();toast('Não foi possível excluir. Tente de novo.')}};
+const refaz=()=>{max=50;lista()};Q.forEach(i=>$(i).addEventListener('input',refaz));
+$('q-num').addEventListener('blur',()=>{if(dig($('q-num').value).length===20)$('q-num').value=mask($('q-num').value)});
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const h=new Date,p=b.dataset.p;$('q-ate').value=dia(h);$('q-de').value=dia(p==='m'?new Date(h.getFullYear(),h.getMonth(),1):new Date(h.getFullYear(),h.getMonth(),h.getDate()-p));refaz()});
+$('q-limpar').onclick=()=>{Q.forEach(i=>$(i).value='');refaz()};$('mais').onclick=()=>{max+=50;lista()};
+const CAB=['Número do processo','Nome da parte','Solicitante (atendimento)','Data de chegada na contadoria','Etiqueta/Servidor','Observação','Data do atendimento','Horário','Canal do atendimento','Registro do atendimento','Vara Federal'];
+$('csv').onclick=async()=>{const q=v=>{v=String(v??'');if(/^[=+\-@\t]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+  const s='\ufeff'+[CAB,...filtra().map(r=>[r.numero,r.parte,r.solicitante,br(r.chegada),r.servidor,r.obs,br(r.data),r.hora,r.canal,nome(r),r.vara])].map(l=>l.map(q).join(';')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv;charset=utf-8'}));a.download=`atendimentos-${dia(new Date)}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+
+function tsv(s){const o=[];let l=[''],a=false;for(let i=0;i<s.length;i++){const c=s[i];if(a){if(c==='"'){if(s[i+1]==='"'){l[l.length-1]+='"';i++}else a=false}else l[l.length-1]+=c}else if(c==='"'&&l[l.length-1]==='')a=true;else if(c==='\t')l.push('');else if(c==='\n'){o.push(l);l=['']}else if(c!=='\r')l[l.length-1]+=c}o.push(l);return o}
+const dt=s=>{const m=String(s||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);if(!m||+m[2]>12||+m[1]>31||!+m[1]||!+m[2])return['',''];return[`${m[3].length===2?'20'+m[3]:m[3]}-${p2(m[2])}-${p2(m[1])}`,m[4]?`${p2(m[4])}:${m[5]}:${m[6]||'00'}`:'']};
+const cn=s=>{const p=plano(s);return/mail/.test(p)?CAN[0]:/fone|tel/.test(p)?CAN[1]:/balc/.test(p)?CAN[2]:String(s||'').trim()};
+const chave=r=>[dig(r.numero),plano(r.solicitante),r.data,hm(r.hora),plano(r.obs)].join('|');
+function analisa(){const t=$('cola').value;linhas=[];let ruim=0,rep=0;const v=new Set(rows.map(chave));
+  if(t.trim())for(const l of tsv(t)){if(!l.some(c=>c.trim())||/^n[uú]mero/i.test(l[0].trim()))continue;const c=l.map(x=>x.trim());
+    if(dig(c[0]).length!==20){ruim++;continue}const[data,hora]=dt(c[6]);
+    const r={numero:mask(c[0]),parte:c[1]||'',solicitante:c[2]||'',chegada:dt(c[3])[0],servidor:c[4]||'',obs:c[5]||'',data,hora,canal:cn(c[7]),porTexto:c[8]||'',vara:c[9]||''};
+    if(v.has(chave(r))){rep++;continue}v.add(chave(r));linhas.push(r)}
+  $('cola-r').textContent=t.trim()?[pl(linhas.length,'linha pronta para importar','linhas prontas para importar'),rep&&pl(rep,'repetida','repetidas'),ruim&&pl(ruim,'sem número de processo completo','sem número de processo completo')].filter(Boolean).join('; ')+'.':'';
+  $('importar').textContent=linhas.length?`Importar ${pl(linhas.length,'linha','linhas')}`:'Importar';estado()}
+$('cola').oninput=analisa;
+$('importar').onclick=async()=>{if(ocupado)return;ocupado=true;estado();const l=[...linhas],n=l.length;let i=0,x=null;
+  try{for(;i<n;i+=200){recebe(await ok(T().insert(l.slice(i,i+200).map(({porTexto,...v})=>({...nul(v),por_texto:porTexto||'Não informado'}))).select()));$('cola-r').textContent=`Importando ${Math.min(i+200,n)} de ${n}…`}}catch(e){x=e}
+  ocupado=false;if(x){analisa();$('cola-r').textContent=`Parou em ${i} de ${n}. ${falha(x)}`}else{$('cola').value='';analisa();$('cola-r').textContent=pl(n,'linha importada','linhas importadas')+'.'}estado()};
+
+let base=new Map();
+function recebe(l){for(const r of l)r.excluido_em?base.delete(r.id):base.set(r.id,linha(r));dados()}
+function dados(){
+  rows=[...base.values()].sort((a,b)=>(b.data+b.hora+b.criadoEm).localeCompare(a.data+a.hora+a.criadoEm));
+  const g={};ord={};for(const r of rows)(g[dig(r.numero)]??=[]).push(r.id);for(const k in g)g[k].forEach((id,i)=>ord[id]=[g[k].length-i,g[k].length]);
+  for(const[l,k]of[['l-sol','solicitante'],['l-ser','servidor'],['l-var','vara']])$(l).innerHTML=[...new Set(rows.map(r=>r[k]).filter(Boolean))].sort().slice(0,300).map(v=>`<option value="${esc(v)}">`).join('');
+  if(!ocupado&&$('cola').value)analisa();aviso();lista();estado()}
+async function carrega(){const nova=new Map();for(let i=0;;i+=1000){const l=await ok(T().select('*').is('excluido_em',null).order('criado_em').order('id').range(i,i+999));l.forEach(r=>nova.set(r.id,linha(r)));if(l.length<1000)break}
+  base=nova;pronto=true;erro='';dados()}
+const recarrega=()=>carrega().catch(()=>{erro=pronto?'Sem conexão com a base. Os dados na tela podem estar desatualizados.':'A base não respondeu. Verifique a conexão; tentaremos de novo em instantes.';estado();clearTimeout(tr);tr=setTimeout(recarrega,15000)});
+let tr=0;
+function entrada(m){$('st').hidden=true;$('login').hidden=false;$('login-e').textContent=m||'';$('email').focus()}
+async function abre(s){
+  eu=s.user.email.toLowerCase();let l;try{l=await ok(sb.from('autorizados').select('email,nome'))}catch(e){return entrada(e.code?'O banco ainda não foi preparado: execute o arquivo banco.sql no Supabase.':'Sem conexão com a base. Tente de novo.')}
+  if(!l.some(a=>a.email===eu)){await sb.auth.signOut();return entrada('Este e-mail não está na lista de autorizados.')}
+  l.forEach(a=>nomes[a.email]=a.nome||a.email);$('login').hidden=true;$('senha').value='';$('app').hidden=$('conta').hidden=document.querySelector('nav').hidden=false;$('conta-e').textContent=eu;$('quem').textContent=nomes[eu];
+  db=true;rota();estado();aviso();lista();recarrega();
+  sb.realtime.setAuth(s.access_token);sb.channel('atendimentos').on('postgres_changes',{event:'*',schema:'public',table:'atendimentos'},p=>p.new?.id&&recebe([p.new])).subscribe();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!ocupado)recarrega()});
+  sb.auth.onAuthStateChange(e=>{if(e==='SIGNED_OUT')location.reload()})}
+$('login').onsubmit=async e=>{e.preventDefault();$('entrar').disabled=true;$('login-e').textContent='';
+  try{const{data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('senha').value});
+    if(error)entrada(error.code==='invalid_credentials'||error.status===400?'E-mail ou senha incorretos.':error.status===429?'Muitas tentativas. Aguarde alguns minutos.':'Não foi possível entrar. Verifique a conexão.');else await abre(data.session)}
+  catch(x){entrada('Não foi possível entrar. Verifique a conexão.')}$('entrar').disabled=false};
+$('sair').onclick=async()=>{await sb.auth.signOut();location.reload()};
+$('senha-ab').onclick=()=>{$('senha-f').hidden=false;$('nova').focus()};const fecha=()=>{$('senha-f').hidden=true;$('nova').value='';$('senha-e').textContent=''};$('senha-x').onclick=fecha;
+$('senha-f').onsubmit=async e=>{e.preventDefault();const{error}=await sb.auth.updateUser({password:$('nova').value});if(error)$('senha-e').textContent=error.code==='same_password'?'A nova senha precisa ser diferente da atual.':error.code==='weak_password'?'Senha fraca. Use uma mais longa.':'Não foi possível trocar. Saia, entre de novo e repita.';else{fecha();toast('Senha alterada.')}};
+(async()=>{const c=window.CONFIG;
+  if(!c?.url||!/^(sb_publishable_|eyJ)/.test(c.chave||'')){$('stt').textContent='Falta colar a chave publishable no arquivo config.js.';return}
+  if(!window.supabase){$('stt').textContent='Não foi possível carregar o sistema. Verifique a conexão e recarregue a página.';return}
+  sb=window.supabase.createClient(c.url,c.chave);const{data}=await sb.auth.getSession();data.session?abre(data.session):entrada()})();
+}
+</script></body></html>
