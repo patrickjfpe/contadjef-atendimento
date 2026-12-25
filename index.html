@@ -99,7 +99,7 @@ summary .no{font-weight:600;font-variant-numeric:tabular-nums}summary .ob{grid-c
 <div id="lista"></div><button type="button" id="mais" style="margin-top:16px" hidden>Mostrar mais</button>
 <details id="imp"><summary>Trazer registros da planilha do Excel</summary><div>
 <p>Copie as linhas da aba “base”, com as 10 colunas na mesma ordem, e cole abaixo. Linhas já existentes são ignoradas.</p>
-<label for="cola" style="margin:0">Linhas copiadas</label><textarea id="cola"></textarea><p id="cola-r" class="hint" role="status"></p><div><button type="button" class="go" id="importar" disabled>Importar</button></div></div></details>
+<label for="cola" style="margin:0">Linhas copiadas</label><textarea id="cola"></textarea><p id="cola-r" role="status" style="font-weight:600"></p><details id="cola-f" hidden><summary id="cola-fs" style="display:block;padding:10px 0;text-decoration:underline"></summary><pre id="cola-l" style="margin:0;max-height:280px;overflow:auto;white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.6"></pre></details><div><button type="button" class="go" id="importar" disabled>Importar</button></div></div></details>
 </section></div></main>
 <div id="toast" role="status" hidden></div>
 
@@ -195,20 +195,34 @@ $('csv').onclick=async()=>{const q=v=>{v=String(v??'');if(/^[=+\-@\t]/.test(v))v
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv;charset=utf-8'}));a.download=`atendimentos-${dia(new Date)}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 
 function tsv(s){const o=[];let l=[''],a=false;for(let i=0;i<s.length;i++){const c=s[i];if(a){if(c==='"'){if(s[i+1]==='"'){l[l.length-1]+='"';i++}else a=false}else l[l.length-1]+=c}else if(c==='"'&&l[l.length-1]==='')a=true;else if(c==='\t')l.push('');else if(c==='\n'){o.push(l);l=['']}else if(c!=='\r')l[l.length-1]+=c}o.push(l);return o}
-const dt=s=>{const m=String(s||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);if(!m||+m[2]>12||+m[1]>31||!+m[1]||!+m[2])return['',''];return[`${m[3].length===2?'20'+m[3]:m[3]}-${p2(m[2])}-${p2(m[1])}`,m[4]?`${p2(m[4])}:${m[5]}:${m[6]||'00'}`:'']};
+const dt=s=>{s=String(s||'').trim();let m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}|\d{2})(?!\d)/),a,me,d;if(m)[,d,me,a]=m;else if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/))[,a,me,d]=m;else return['',''];
+  if(a.length===2)a='20'+a;const x=new Date(+a,me-1,+d);if(+a<1900||x.getMonth()!==me-1||x.getDate()!==+d)return['',''];
+  const h=s.slice(m[0].length).match(/(\d{1,2})[:h](\d{2})(?::(\d{2}))?/);return[`${a}-${p2(+me)}-${p2(+d)}`,h&&+h[1]<24&&+h[2]<60&&+(h[3]||0)<60?`${p2(+h[1])}:${h[2]}:${h[3]||'00'}`:'']};
+const num=s=>{const m=String(s||'').trim().match(/^(\d{1,7})(\s*-\s*\d{2}\s*\.\s*\d{4}\s*\.\s*\d\s*\.\s*\d{2}\s*\.\s*\d{4})$/);return m?m[1].padStart(7,'0')+dig(m[2]):dig(s)};
+const LIM={parte:300,solicitante:300,servidor:200,vara:100,obs:5000,canal:100,porTexto:200},ROT={parte:'nome da parte',solicitante:'solicitante',servidor:'etiqueta',vara:'vara',obs:'observação',canal:'canal',porTexto:'registro do atendimento'};
 const cn=s=>{const p=plano(s);return/mail/.test(p)?CAN[0]:/fone|tel/.test(p)?CAN[1]:/balc/.test(p)?CAN[2]:String(s||'').trim()};
 const chave=r=>[dig(r.numero),plano(r.solicitante),r.data,hm(r.hora),plano(r.obs)].join('|');
-function analisa(){const t=$('cola').value;linhas=[];let ruim=0,rep=0;const v=new Set(rows.map(chave));
-  if(t.trim())for(const l of tsv(t)){if(!l.some(c=>c.trim())||/^n[uú]mero/i.test(l[0].trim()))continue;const c=l.map(x=>x.trim());
-    if(dig(c[0]).length!==20){ruim++;continue}const[data,hora]=dt(c[6]);
-    const r={numero:mask(c[0]),parte:c[1]||'',solicitante:c[2]||'',chegada:dt(c[3])[0],servidor:c[4]||'',obs:c[5]||'',data,hora,canal:cn(c[7]),porTexto:c[8]||'',vara:c[9]||''};
-    if(v.has(chave(r))){rep++;continue}v.add(chave(r));linhas.push(r)}
-  $('cola-r').textContent=t.trim()?[pl(linhas.length,'linha pronta para importar','linhas prontas para importar'),rep&&pl(rep,'repetida','repetidas'),ruim&&pl(ruim,'sem número de processo completo','sem número de processo completo')].filter(Boolean).join('; ')+'.':'';
+let fora=[],lidas=0;
+function relato(t){$('cola-r').textContent=t;$('cola-f').hidden=!fora.length;$('cola-fs').textContent=`Ver ${pl(fora.length,'aviso','avisos')} por linha`;$('cola-l').textContent=fora.map(f=>`Linha ${f.l}${f.n?' ('+f.n+')':''}: ${f.m}`).join('\n')}
+function analisa(){const t=$('cola').value;linhas=[];fora=[];lidas=0;let ruim=0,rep=0;const v=new Map(rows.map(r=>[chave(r),0]));
+  if(t.trim())tsv(t).forEach((l,i)=>{if(!l.some(c=>c.trim())||/^n[uú]mero/i.test(l[0].trim()))return;const c=l.map(x=>x.replace(/\u0000/g,'').trim()),d=num(c[0]),L=i+1;lidas++;
+    const aviso=m=>fora.push({l:L,n:c[0].slice(0,40),m});
+    if(d.length!==20){ruim++;return aviso(c[0]?`não entra: o número tem ${d.length} dígitos, e não 20.`:'não entra: está sem número do processo.')}
+    const[data,hora]=dt(c[6]),chegada=dt(c[3])[0];
+    const r={numero:mask(d),parte:c[1]||'',solicitante:c[2]||'',chegada,servidor:c[4]||'',obs:c[5]||'',data,hora,canal:cn(c[7]),porTexto:c[8]||'',vara:c[9]||''};
+    const g=Object.keys(LIM).find(k=>r[k].length>LIM[k]);if(g){ruim++;return aviso(`não entra: ${ROT[g]} passa de ${LIM[g]} caracteres.`)}
+    const k=chave(r);if(v.has(k)){rep++;return aviso(v.get(k)?`repetida, igual à linha ${v.get(k)}.`:'repetida, já está na base.')}v.set(k,L);
+    if(c[6]&&!data)aviso(`entra sem data do atendimento: “${c[6].slice(0,30)}” não é uma data válida.`);if(c[3]&&!chegada)aviso(`entra sem data de chegada: “${c[3].slice(0,30)}” não é uma data válida.`);
+    linhas.push({...r,_l:L})});
+  relato(t.trim()?`${pl(lidas,'linha lida','linhas lidas')}: ${pl(linhas.length,'pronta para importar','prontas para importar')}, ${pl(rep,'repetida','repetidas')}, ${ruim} que não ${ruim===1?'entra':'entram'}.`:'');
   $('importar').textContent=linhas.length?`Importar ${pl(linhas.length,'linha','linhas')}`:'Importar';estado()}
 $('cola').oninput=analisa;
-$('importar').onclick=async()=>{if(ocupado)return;ocupado=true;estado();const l=[...linhas],n=l.length;let i=0,x=null;
-  try{for(;i<n;i+=200){recebe(await ok(T().insert(l.slice(i,i+200).map(({porTexto,...v})=>({...nul(v),por_texto:porTexto||'Não informado'}))).select()));$('cola-r').textContent=`Importando ${Math.min(i+200,n)} de ${n}…`}}catch(e){x=e}
-  ocupado=false;if(x){analisa();$('cola-r').textContent=`Parou em ${i} de ${n}. ${falha(x)}`}else{$('cola').value='';analisa();$('cola-r').textContent=pl(n,'linha importada','linhas importadas')+'.'}estado()};
+$('importar').onclick=async()=>{if(ocupado)return;ocupado=true;estado();const l=[...linhas],n=l.length,recusa=[];let certo=0,x=null;
+  const manda=async p=>{try{const g=await ok(T().insert(p.map(({porTexto,_l,...v})=>({...nul(v),por_texto:porTexto||'Não informado'}))).select());certo+=g.length;recebe(g);$('cola-r').textContent=`Importando ${certo} de ${n}…`}
+    catch(e){if(!/^2[23]/.test(e?.code))throw e;if(p.length===1){recusa.push({l:p[0]._l,n:p[0].numero,m:`recusada pelo banco: ${e.message||e.code}`});return}const h=p.length>>1;await manda(p.slice(0,h));await manda(p.slice(h))}};
+  try{for(let i=0;i<n;i+=200)await manda(l.slice(i,i+200))}catch(e){x=e}
+  ocupado=false;if(x){analisa();relato(`Parou em ${certo} de ${n}. ${falha(x)} Clique em Importar para continuar; o que já entrou não se repete.`)}
+  else{const a=[...fora,...recusa].sort((p,q)=>p.l-q.l);$('cola').value='';analisa();fora=a;relato(`${pl(certo,'linha importada','linhas importadas')}.${recusa.length?` ${pl(recusa.length,'recusada','recusadas')} pelo banco.`:''}${a.length?' Veja abaixo os avisos por linha.':''}`)}estado()};
 
 let base=new Map();
 function recebe(l){for(const r of l)r.excluido_em?base.delete(r.id):base.set(r.id,linha(r));dados()}
@@ -216,7 +230,7 @@ function dados(){
   rows=[...base.values()].sort((a,b)=>(b.data+b.hora+b.criadoEm).localeCompare(a.data+a.hora+a.criadoEm));
   const g={};ord={};for(const r of rows)(g[dig(r.numero)]??=[]).push(r.id);for(const k in g)g[k].forEach((id,i)=>ord[id]=[g[k].length-i,g[k].length]);
   for(const[l,k]of[['l-sol','solicitante'],['l-ser','servidor'],['l-var','vara']])$(l).innerHTML=[...new Set(rows.map(r=>r[k]).filter(Boolean))].sort().slice(0,300).map(v=>`<option value="${esc(v)}">`).join('');
-  if(!ocupado&&$('cola').value)analisa();aviso();lista();estado()}
+  if(!ocupado&&$('cola').value.trim())analisa();aviso();lista();estado()}
 async function carrega(){const nova=new Map();for(let i=0;;i+=1000){const l=await ok(T().select('*').is('excluido_em',null).order('criado_em').order('id').range(i,i+999));l.forEach(r=>nova.set(r.id,linha(r)));if(l.length<1000)break}
   base=nova;pronto=true;erro='';dados()}
 const recarrega=()=>carrega().catch(()=>{erro=pronto?'Sem conexão com a base. Os dados na tela podem estar desatualizados.':'A base não respondeu. Verifique a conexão; tentaremos de novo em instantes.';estado();clearTimeout(tr);tr=setTimeout(recarrega,15000)});
