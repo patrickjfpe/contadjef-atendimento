@@ -70,7 +70,7 @@ fieldset{border:0;margin:0;padding:0}.seg{display:flex;flex-wrap:wrap;gap:8px}.s
 <div><label for="chegada">Data de chegada na contadoria</label><input id="chegada" type="date"></div>
 <div class="m"><label for="servidor">Etiqueta/Servidor</label><input id="servidor" list="l-ser" placeholder="Servidor 1"></div>
 <div class="m"><label for="vara">Vara Federal</label><input id="vara" list="l-var" placeholder="15ª Vara"></div>
-<div class="f"><label for="obs">Observação</label><textarea id="obs" placeholder="Ex.: pediu agilidade porque a parte é idosa"></textarea></div>
+<div class="f"><label for="obs">Observação</label><p id="obs-a" class="hint" style="margin-bottom:8px"><strong>Não registre dados sensíveis</strong>, como doenças, diagnósticos, CPF, dados bancários ou detalhes de processo em segredo de justiça. Se houver prioridade, escreva apenas “prioridade legal”.</p><textarea id="obs" aria-describedby="obs-a obs-e" placeholder="Ex.: pediu agilidade, prioridade legal"></textarea><p class="err" id="obs-e" role="status" style="margin-top:6px"></p></div>
 <fieldset class="h"><legend>Canal do atendimento</legend><div class="seg" id="canais"></div><p class="err" id="canal-e"></p></fieldset>
 <div class="h"><strong style="font-size:14px">Registro do atendimento</strong><p id="quem" style="margin-top:12px">Identificando pelo login…</p></div>
 </div>
@@ -152,7 +152,10 @@ $('aviso').onclick=e=>{const a=e.target.dataset.a,d=dig($('numero').value);if(!a
 $('numero').oninput=()=>{const i=$('numero'),n=dig(i.value.slice(0,i.selectionStart)).length;i.value=mask(i.value);let p=0,c=0;while(c<n&&p<i.value.length)if(/\d/.test(i.value[p++]))c++;i.setSelectionRange(p,p);aviso()};
 $('vara').onchange=()=>{const m=$('vara').value.trim().match(/^(\d{1,2})\s*[aª]?$/i);if(m)$('vara').value=+m[1]+'ª Vara'};
 $('agora').onclick=()=>{const d=new Date;$('data').value=dia(d);$('hora').value=hms(d);toast(`Momento marcado: ${br(dia(d))} às ${hms(d)}`)};
-function limpa(){TXT.forEach(i=>$(i).value='');setCanal('');edit=null;$('edbar').hidden=true;$('salvar').textContent='Salvar atendimento';for(const i of['solicitante-e','canal-e','msg'])$(i).textContent='';aviso()}
+const SENS=[[/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/,'um CPF'],[/\b(cancer|tumor|metastase|quimioterapia|hemodialise|hiv|aids|autis(ta|mo)|cardiopat(a|ia)|cardiac[oa]s?|depressao|esquizofrenia|alzheimer|parkinson|diabet(es|ic[oa])|avc|cirurgia|gravida|gestante|doen(te|ca|cas)|deficien(te|cia)|laudo|diagnostico|cid ?[a-z]\d{2}|estado terminal|internad[oa])\b/,'informação de saúde'],[/\b(agencia|conta corrente|conta poupanca|chave pix)\b/,'dados bancários']];
+function sensivel(){const t=plano($('obs').value),a=SENS.filter(([x])=>x.test(t)).map(x=>x[1]);$('obs-e').textContent=a.length?`Parece haver ${a.join(' e ')} na observação. Revise antes de salvar.`:''}
+$('obs').addEventListener('input',sensivel);
+function limpa(){TXT.forEach(i=>$(i).value='');setCanal('');edit=null;$('edbar').hidden=true;$('salvar').textContent='Salvar atendimento';for(const i of['solicitante-e','canal-e','msg'])$(i).textContent='';sensivel();aviso()}
 $('limpar').onclick=limpa;$('edcancel').onclick=()=>{limpa();ir('pesquisar')};
 function modoEd(id){edit=id;$('edbar').hidden=!id;$('salvar').textContent=id?'Salvar alterações':'Salvar atendimento'}
 
@@ -182,7 +185,7 @@ $('lista').addEventListener('toggle',e=>{const i=e.target.dataset?.id;if(i)e.tar
 $('lista').onclick=async e=>{const a=e.target.dataset.a;if(!a)return;const id=e.target.closest('details').dataset.id,r=rows.find(x=>x.id===id);if(!r)return;
   if(a==='ex'||a==='nao'){del=a==='ex'?id:null;lista();return}
   if(a==='todos'){Q.forEach(i=>$(i).value='');$('q-num').value=r.numero;max=50;lista();scrollTo(0,0);return}
-  if(a==='ed'){limpa();TXT.forEach(k=>$(k).value=r[k]||'');setCanal(r.canal);modoEd(id);aviso();ir('registrar');scrollTo(0,0);return}
+  if(a==='ed'){limpa();TXT.forEach(k=>$(k).value=r[k]||'');setCanal(r.canal);modoEd(id);sensivel();aviso();ir('registrar');scrollTo(0,0);return}
   const marca=async v=>{const l=await ok(T().update({excluido_em:v}).eq('id',id).select());if(!l.length)throw{code:'42501'};recebe(l)};
   del=null;try{await marca(new Date().toISOString());if(edit===id)limpa();toast('Registro excluído.',()=>marca(null).catch(x=>toast(falha(x))))}catch(x){lista();toast('Não foi possível excluir. Tente de novo.')}};
 const refaz=()=>{max=50;lista()};Q.forEach(i=>$(i).addEventListener('input',refaz));
